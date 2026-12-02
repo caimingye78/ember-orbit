@@ -4,7 +4,7 @@
 // Runs on Node 22 with the standard library only; no network, no install.
 // The output directory is $MAKEFUN_OUTPUT_DIR, falling back to /output.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -14,9 +14,14 @@ const outDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
 function freshDir(path: string): void {
   // Start from an empty folder so a stale file from an earlier run
-  // can never ride along into the entry.
-  rmSync(path, { recursive: true, force: true });
+  // can never ride along into the entry. Never remove the output
+  // directory itself: on the grader it is a mount point owned by
+  // root, so removing it fails with EACCES. Only clear the entries
+  // inside it.
   mkdirSync(path, { recursive: true });
+  for (const entry of readdirSync(path)) {
+    rmSync(join(path, entry), { recursive: true, force: true });
+  }
 }
 
 freshDir(outDir);
